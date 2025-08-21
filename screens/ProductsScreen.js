@@ -1,20 +1,27 @@
-import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, Button } from 'react-native';
-import ProductList from '../components/ProductList';
-import { db } from '../config/firebase';
-import { collection, getDocs } from 'firebase/firestore';
+import React, { useState, useEffect } from "react";
+import { View, Text, StyleSheet, Button } from "react-native";
+import ProductList from "../components/ProductList";
+import { db } from "../config/firebase";
+import { collection, getDocs } from "firebase/firestore";
 
-const ProductsScreen = ({ navigation }) => {
+const ProductsScreen = ({ navigation, cart, setCart }) => {
   const [products, setProducts] = useState([]);
-  const [cart, setCart] = useState([]);
+
+  const handleAddProduct = () => {
+    navigation.navigate("AddProduct");
+  };
 
   useEffect(() => {
+    const unsubscribe = navigation.addListener("focus", () => {
+      fetchProducts();
+    });
     fetchProducts();
-  }, []);
+    return unsubscribe;
+  }, [navigation]);
 
   const fetchProducts = async () => {
     try {
-      const querySnapshot = await getDocs(collection(db, 'products'));
+      const querySnapshot = await getDocs(collection(db, "products"));
       const productsList = [];
       querySnapshot.forEach((doc) => {
         productsList.push({ id: doc.id, ...doc.data() });
@@ -26,13 +33,15 @@ const ProductsScreen = ({ navigation }) => {
   };
 
   const addToCart = (product) => {
-    const existingItem = cart.find(item => item.id === product.id);
+    const existingItem = cart.find((item) => item.id === product.id);
     if (existingItem) {
-      setCart(cart.map(item => 
-        item.id === product.id 
-          ? { ...item, quantity: item.quantity + 1 } 
-          : item
-      ));
+      setCart(
+        cart.map((item) =>
+          item.id === product.id
+            ? { ...item, quantity: item.quantity + 1 }
+            : item
+        )
+      );
     } else {
       setCart([...cart, { ...product, quantity: 1 }]);
     }
@@ -40,15 +49,16 @@ const ProductsScreen = ({ navigation }) => {
 
   return (
     <View style={styles.container}>
+      <Button title="Agregar producto" onPress={handleAddProduct} />
       <ProductList products={products} addToCart={addToCart} />
       <View style={styles.cartButton}>
-        <Button 
-          title={`Ver Carrito (${cart.length})`} 
-          onPress={() => navigation.navigate('Cart', { cart, setCart })} 
+        <Button
+          title={`Ver Carrito (${cart.length})`}
+          onPress={() => navigation.navigate("Cart")}
         />
-        <Button 
-          title="Ver Pedidos" 
-          onPress={() => navigation.navigate('Orders')} 
+        <Button
+          title="Ver Pedidos"
+          onPress={() => navigation.navigate("Orders")}
         />
       </View>
     </View>
@@ -62,8 +72,8 @@ const styles = StyleSheet.create({
   },
   cartButton: {
     marginTop: 10,
-    flexDirection: 'row',
-    justifyContent: 'space-between',
+    flexDirection: "row",
+    justifyContent: "space-between",
   },
 });
 
